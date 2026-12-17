@@ -41,6 +41,7 @@ All processing happens in your browser. No data is sent to any server — fetchi
 - **Dual Config Chaining**: Easily chain a primary proxy (e.g., Worker/CDN) with a secondary chain proxy.
 - **Protocol Support**: Supports **VLESS**, **VMess**, **Trojan**, **Shadowsocks**, **SOCKS**, **HTTP**, and **SSH**.
 - **Dual Output**: Generates both **Xray** and **Sing-box** JSON configurations.
+- **Xray Core Format selector**: choose **New Xray 26.12+ (flat settings)** (default) or **Old Xray ≤ 26.11 (vnext/servers)**. Xray 26.12 removed the legacy array-based outbound settings, so pick the format that matches your client's core.
 - **ECH Support**: Automatically parses and includes ECH config for secure connections.
 
 | Output | Client |
@@ -87,7 +88,7 @@ For full clipboard support, serve this folder locally — e.g. `python3 -m http.
 1. **Config 1**: Paste your first proxy URL (this can be a Cloudflare Worker, CDN, or any other proxy).
 2. **Config 2**: Paste your second proxy URL (the one you want to chain through).
    - For **SSH**, click the 🔑 SSH toggle and fill in server, port, username, and password.
-3. **Settings**: Adjust DNS servers or SOCKS ports if needed.
+3. **Settings**: Adjust DNS servers, SOCKS ports, or the **Xray Core Format** (`flat` for Xray 26.12+, `legacy` for Xray ≤ 26.11) if needed. Xray routing sends TCP+UDP (including QUIC) through the chain and hijacks DNS via `dns-out`; inbound sniffing covers HTTP/TLS/QUIC with `routeOnly`.
 4. **Generate**: Click "Generate Chained Config" to get your JSON.
 5. **Deploy**: Copy the JSON or download it as a file to use in your preferred client.
 
