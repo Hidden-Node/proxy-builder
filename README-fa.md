@@ -44,6 +44,7 @@
 ### 🔗 Chain Builder
 <ul dir="rtl" style="direction: rtl; text-align: right;">
   <li><b>ترکیب دوگانه کانفیگ</b>: به‌راحتی یک پراکسی اولیه (مانند Worker/CDN) را با یک پراکسی زنجیره‌ای (Chain Proxy) ترکیب کنید.</li>
+  <li><b>انتخاب فرمت هسته Xray</b>: گزینه‌ی <b>New Xray 26.12+ (flat settings)</b> (پیش‌فرض) یا <b>Old Xray ≤ 26.11 (vnext/servers)</b>؛ هسته‌ی Xray 26.12 فرمت آرایه‌ای قدیمی outboundها را حذف کرده، پس فرمت متناسب با هسته‌ی کلاینت خود را انتخاب کنید.</li>
   <li><b>پشتیبانی از پروتکل‌ها</b>: پشتیبانی از <b>VLESS</b>، <b>VMess</b>، <b>Trojan</b>، <b>Shadowsocks</b>، <b>SOCKS</b>، <b>HTTP</b> و <b>SSH</b>.</li>
   <li><b>خروجی دوگانه</b>: تولید کانفیگ JSON برای هر دو کلاینت <b>Xray</b> و <b>Sing-box</b>.</li>
   <li><b>پشتیبانی از ECH</b>: استخراج و افزودن خودکار تنظیمات ECH برای اتصالی امن‌تر.</li>
@@ -123,7 +124,7 @@
       <li>برای <b>SSH</b>، روی دکمه 🔑 SSH کلیک کنید و مشخصات سرور، پورت، نام کاربری و رمز عبور را وارد نمایید.</li>
     </ul>
   </li>
-  <li><b>تنظیمات</b>: در صورت نیاز، سرور DNS&rlm; یا پورت SOCKS&rlm; را تغییر دهید.</li>
+  <li><b>تنظیمات</b>: در صورت نیاز، سرور DNS&rlm;، پورت SOCKS&rlm; یا گزینه‌ی <b>Xray Core Format</b> (<code>flat</code> برای Xray 26.12+ و <code>legacy</code> برای Xray ≤ 26.11) را تغییر دهید. routing در Xray ترافیک TCP و UDP (از جمله QUIC) را از chain عبور می‌دهد و DNS را با <code>dns-out</code> مدیریت می‌کند؛ sniffing ورودی هم HTTP/TLS/QUIC را با <code>routeOnly</code> پوشش می‌دهد.</li>
   <li><b>تولید خروجی</b>: روی "Generate Chained Config" (تولید کانفیگ زنجیره‌ای) کلیک کنید تا JSON&rlm; شما آماده شود.</li>
   <li><b>استفاده در کلاینت</b>: کد JSON&rlm; را کپی کرده یا به‌صورت فایل دانلود کنید و در کلاینت دلخواه خود استفاده نمایید.</li>
 </ol>

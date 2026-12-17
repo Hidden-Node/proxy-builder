@@ -188,9 +188,11 @@
         const dnsServer = document.getElementById('dns-server').value;
         const socksPort = parseInt(document.getElementById('socks-port').value) || 10808;
         const logLevel = document.getElementById('log-level').value;
+        const xrayFormatEl = document.getElementById('xray-settings-format');
+        const xrayFormat = xrayFormatEl ? xrayFormatEl.value : 'flat';
 
-        const proxyOutbound = buildProxyOutbound(config1);
-        const chainOutbound = buildChainOutbound(config2);
+        const proxyOutbound = buildProxyOutbound(config1, xrayFormat);
+        const chainOutbound = buildChainOutbound(config2, xrayFormat);
 
         const remark = `🔗 ${config1.protocol.toUpperCase()} → ${config2.protocol.toUpperCase()} | ${config2.server}:${config2.port}`;
 
@@ -221,7 +223,8 @@
                     tag: 'mixed-in',
                     sniffing: {
                         enabled: true,
-                        destOverride: ['http', 'tls']
+                        destOverride: ['http', 'tls', 'quic'],
+                        routeOnly: true
                     }
                 }
             ],
@@ -248,18 +251,18 @@
                 domainStrategy: 'IPIfNonMatch',
                 rules: [
                     {
-                        inboundTag: ['remote-dns'],
-                        outboundTag: 'proxy',
-                        type: 'field'
-                    },
-                    {
-                        network: 'tcp',
-                        outboundTag: 'chain',
-                        type: 'field'
-                    },
-                    {
                         protocol: ['dns'],
                         outboundTag: 'dns-out',
+                        type: 'field'
+                    },
+                    {
+                        port: '53',
+                        outboundTag: 'dns-out',
+                        type: 'field'
+                    },
+                    {
+                        network: 'tcp,udp',
+                        outboundTag: 'chain',
                         type: 'field'
                     }
                 ]
@@ -486,6 +489,7 @@
                     listen: '127.0.0.1',
                     listen_port: socksPort,
                     sniff: true,
+                    sniff_override_destination: false,
                     tag: 'mixed-in',
                     type: 'mixed'
                 }

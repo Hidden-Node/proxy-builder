@@ -1437,6 +1437,63 @@ describe('buildProxyOutbound', () => {
     it('unknown protocol returns null', () => {
         assert.equal(buildProxyOutbound({ protocol: 'wireguard', server: 'x', port: 1 }), null);
     });
+
+    it('flat format: vless carries flow at top level of settings', () => {
+        const out = buildProxyOutbound(VLESS_FLOW_REALITY, 'flat');
+        assert.deepEqual(out.settings, {
+            address: 'f.example.com',
+            port: 443,
+            id: 'u1',
+            encryption: 'none',
+            flow: 'xtls-rprx-vision'
+        });
+        assert.equal(out.settings.vnext, undefined);
+    });
+
+    it('flat format: vmess, trojan and shadowsocks are flat', () => {
+        assert.deepEqual(buildProxyOutbound({
+            protocol: 'vmess', uuid: 'uuid-x', server: 'm.example.com', port: 443, aid: 2
+        }, 'flat').settings, {
+            address: 'm.example.com',
+            port: 443,
+            id: 'uuid-x',
+            alterId: 2,
+            security: 'auto'
+        });
+        assert.deepEqual(buildProxyOutbound({
+            protocol: 'trojan', server: 't.example.com', port: 443, password: 'pw'
+        }, 'flat').settings, {
+            address: 't.example.com',
+            port: 443,
+            password: 'pw'
+        });
+        assert.deepEqual(buildProxyOutbound({
+            protocol: 'shadowsocks', server: 'ss.example.com', port: 8388,
+            method: 'aes-256-gcm', password: 'mypass'
+        }, 'flat').settings, {
+            address: 'ss.example.com',
+            port: 8388,
+            method: 'aes-256-gcm',
+            password: 'mypass'
+        });
+    });
+
+    it('flat format: socks/http credentials are top-level and require both', () => {
+        assert.deepEqual(buildProxyOutbound({
+            protocol: 'socks', server: 's.example.com', port: 1080, user: 'u', pass: 'pw'
+        }, 'flat').settings, {
+            address: 's.example.com', port: 1080, user: 'u', pass: 'pw'
+        });
+        assert.deepEqual(buildProxyOutbound({
+            protocol: 'http', server: 'h.example.com', port: 8080, user: 'u'
+        }, 'flat').settings, {
+            address: 'h.example.com', port: 8080
+        });
+    });
+
+    it('flat format: unknown protocol returns null', () => {
+        assert.equal(buildProxyOutbound({ protocol: 'wireguard', server: 'x', port: 1 }, 'flat'), null);
+    });
 });
 
 describe('buildChainOutbound', () => {
@@ -1490,6 +1547,61 @@ describe('buildChainOutbound', () => {
 
     it('unknown protocol returns null', () => {
         assert.equal(buildChainOutbound({ protocol: 'nope', server: 'x', port: 1 }), null);
+    });
+
+    it('flat format: vless flow golden with chain sockopt', () => {
+        assert.deepEqual(buildChainOutbound(VLESS_FLOW_REALITY, 'flat'), {
+            protocol: 'vless',
+            tag: 'chain',
+            settings: {
+                address: 'f.example.com',
+                port: 443,
+                id: 'u1',
+                encryption: 'none',
+                flow: 'xtls-rprx-vision'
+            },
+            streamSettings: {
+                network: 'tcp',
+                security: 'reality',
+                sockopt: { domainStrategy: 'UseIPv4', dialerProxy: 'proxy' },
+                realitySettings: {
+                    serverName: 'f.example.com',
+                    fingerprint: 'chrome',
+                    publicKey: '',
+                    shortId: '',
+                    spiderX: '',
+                    show: false,
+                    allowInsecure: false
+                }
+            }
+        });
+    });
+
+    it('flat format: shadowsocks and socks are flat with chain sockopt', () => {
+        const ss = buildChainOutbound({
+            protocol: 'shadowsocks', server: 'ss.example.com', port: 8388,
+            method: 'aes-256-gcm', password: 'mypass'
+        }, 'flat');
+        assert.deepEqual(ss.settings, {
+            address: 'ss.example.com', port: 8388,
+            method: 'aes-256-gcm', password: 'mypass'
+        });
+        assert.deepEqual(ss.streamSettings.sockopt, { domainStrategy: 'UseIPv4', dialerProxy: 'proxy' });
+
+        const socks = buildChainOutbound({
+            protocol: 'socks', server: 's.example.com', port: 1080, user: 'u', pass: 'pw'
+        }, 'flat');
+        assert.deepEqual(socks.settings, {
+            address: 's.example.com', port: 1080, user: 'u', pass: 'pw'
+        });
+    });
+
+    it('legacy format stays the default when no format is passed', () => {
+        const out = buildChainOutbound({
+            protocol: 'socks', server: 's.example.com', port: 1080, user: 'u', pass: 'pw'
+        });
+        assert.ok(Array.isArray(out.settings.servers));
+        assert.equal(out.settings.address, undefined);
     });
 });
 

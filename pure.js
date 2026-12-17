@@ -1115,30 +1115,46 @@ function echPresetForValue(raw) {
         return stream;
     }
 
-    function buildProxyOutbound(params) {
-        const streamSettings = buildStreamSettings(params, false);
-        const outbound = {
-            protocol: params.protocol === 'shadowsocks' ? 'shadowsocks' : params.protocol,
-            tag: 'proxy'
-        };
-
+    // Xray 26.12+ removed the legacy outbound settings arrays ("vnext" /
+    // "servers") in favour of flat settings. `format === 'flat'` emits the new
+    // shape; anything else keeps the legacy shape for Xray <= 26.11.
+    function buildXrayOutboundSettings(params, format) {
+        const flat = format === 'flat';
         switch (params.protocol) {
             case 'vless':
-                outbound.settings = {
+                if (flat) {
+                    const settings = {
+                        address: params.server,
+                        port: params.port,
+                        id: params.uuid,
+                        encryption: params.encryption || 'none'
+                    };
+                    if (params.flow) settings.flow = params.flow;
+                    return settings;
+                }
+                return {
                     vnext: [{
                         address: params.server,
                         port: params.port,
                         users: [{
                             id: params.uuid,
-                            encryption: params.encryption || 'none'
+                            encryption: params.encryption || 'none',
+                            ...(params.flow ? { flow: params.flow } : {})
                         }]
                     }]
                 };
-                if (params.flow) outbound.settings.vnext[0].users[0].flow = params.flow;
-                break;
 
             case 'vmess':
-                outbound.settings = {
+                if (flat) {
+                    return {
+                        address: params.server,
+                        port: params.port,
+                        id: params.uuid,
+                        alterId: params.aid || 0,
+                        security: 'auto'
+                    };
+                }
+                return {
                     vnext: [{
                         address: params.server,
                         port: params.port,
@@ -1149,20 +1165,35 @@ function echPresetForValue(raw) {
                         }]
                     }]
                 };
-                break;
 
             case 'trojan':
-                outbound.settings = {
+                if (flat) {
+                    const settings = {
+                        address: params.server,
+                        port: params.port,
+                        password: params.password
+                    };
+                    if (params.flow) settings.flow = params.flow;
+                    return settings;
+                }
+                return {
                     servers: [{
                         address: params.server,
                         port: params.port,
                         password: params.password
                     }]
                 };
-                break;
 
             case 'shadowsocks':
-                outbound.settings = {
+                if (flat) {
+                    return {
+                        address: params.server,
+                        port: params.port,
+                        method: params.method,
+                        password: params.password
+                    };
+                }
+                return {
                     servers: [{
                         address: params.server,
                         port: params.port,
@@ -1170,147 +1201,66 @@ function echPresetForValue(raw) {
                         password: params.password
                     }]
                 };
-                break;
 
             case 'socks':
-                outbound.settings = {
-                    servers: [{
-                        address: params.server,
-                        port: params.port
-                    }]
-                };
-                // Xray requires both user and pass for authenticated SOCKS/HTTP.
-                // A user-only credential must not emit an empty password.
-                if (params.user && params.pass) {
-                    outbound.settings.servers[0].users = [{
-                        user: params.user,
-                        pass: params.pass
-                    }];
-                }
-                break;
-
             case 'http':
-                outbound.settings = {
+                if (flat) {
+                    const settings = {
+                        address: params.server,
+                        port: params.port
+                    };
+                    // Xray requires both user and pass for authenticated SOCKS/HTTP.
+                    // A user-only credential must not emit an empty password.
+                    if (params.user && params.pass) {
+                        settings.user = params.user;
+                        settings.pass = params.pass;
+                    }
+                    return settings;
+                }
+                if (params.user && params.pass) {
+                    return {
+                        servers: [{
+                            address: params.server,
+                            port: params.port,
+                            users: [{
+                                user: params.user,
+                                pass: params.pass
+                            }]
+                        }]
+                    };
+                }
+                return {
                     servers: [{
                         address: params.server,
                         port: params.port
                     }]
                 };
-                // Xray requires both user and pass for authenticated SOCKS/HTTP.
-                // A user-only credential must not emit an empty password.
-                if (params.user && params.pass) {
-                    outbound.settings.servers[0].users = [{
-                        user: params.user,
-                        pass: params.pass
-                    }];
-                }
-                break;
 
             default:
                 return null;
         }
-
-        outbound.streamSettings = streamSettings;
-        return outbound;
     }
 
-    function buildChainOutbound(params) {
-        const streamSettings = buildStreamSettings(params, true);
-        const outbound = {
+    function buildProxyOutbound(params, format) {
+        const settings = buildXrayOutboundSettings(params, format);
+        if (!settings) return null;
+        return {
             protocol: params.protocol === 'shadowsocks' ? 'shadowsocks' : params.protocol,
-            tag: 'chain'
+            tag: 'proxy',
+            settings: settings,
+            streamSettings: buildStreamSettings(params, false)
         };
+    }
 
-        switch (params.protocol) {
-            case 'vless':
-                outbound.settings = {
-                    vnext: [{
-                        address: params.server,
-                        port: params.port,
-                        users: [{
-                            id: params.uuid,
-                            encryption: params.encryption || 'none'
-                        }]
-                    }]
-                };
-                if (params.flow) outbound.settings.vnext[0].users[0].flow = params.flow;
-                break;
-
-            case 'vmess':
-                outbound.settings = {
-                    vnext: [{
-                        address: params.server,
-                        port: params.port,
-                        users: [{
-                            id: params.uuid,
-                            alterId: params.aid || 0,
-                            security: 'auto'
-                        }]
-                    }]
-                };
-                break;
-
-            case 'trojan':
-                outbound.settings = {
-                    servers: [{
-                        address: params.server,
-                        port: params.port,
-                        password: params.password
-                    }]
-                };
-                break;
-
-            case 'shadowsocks':
-                outbound.settings = {
-                    servers: [{
-                        address: params.server,
-                        port: params.port,
-                        method: params.method,
-                        password: params.password
-                    }]
-                };
-                break;
-
-            case 'socks':
-                outbound.settings = {
-                    servers: [{
-                        address: params.server,
-                        port: params.port
-                    }]
-                };
-                // Xray requires both user and pass for authenticated SOCKS/HTTP.
-                // A user-only credential must not emit an empty password.
-                if (params.user && params.pass) {
-                    outbound.settings.servers[0].users = [{
-                        user: params.user,
-                        pass: params.pass
-                    }];
-                }
-                break;
-
-            case 'http':
-                outbound.settings = {
-                    servers: [{
-                        address: params.server,
-                        port: params.port
-                    }]
-                };
-                // Xray requires both user and pass for authenticated SOCKS/HTTP.
-                // A user-only credential must not emit an empty password.
-                if (params.user && params.pass) {
-                    outbound.settings.servers[0].users = [{
-                        user: params.user,
-                        pass: params.pass
-                    }];
-                }
-                break;
-
-            default:
-                return null;
-        }
-
-        outbound.streamSettings = streamSettings;
-        return outbound;
+    function buildChainOutbound(params, format) {
+        const settings = buildXrayOutboundSettings(params, format);
+        if (!settings) return null;
+        return {
+            protocol: params.protocol === 'shadowsocks' ? 'shadowsocks' : params.protocol,
+            tag: 'chain',
+            settings: settings,
+            streamSettings: buildStreamSettings(params, true)
+        };
     }
 
     function buildSingboxOutbound(params, tag, detourTag) {
